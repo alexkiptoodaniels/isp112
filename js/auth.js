@@ -4,8 +4,8 @@
 // =====================================================================
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 
-const SUPABASE_URL = 'https://YOUR-PROJECT-REF.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR-SUPABASE-ANON-KEY';
+const SUPABASE_URL = 'https://oovlbtdhuhvsrafzuzuc.supabase.co/rest/v1/';
+const SUPABASE_ANON_KEY = sb_publishable_XVoEZjP2Mx3vdW6p-pb8vQ_olu9x5SE;
 const TRAINER_DOCS_BUCKET = 'trainer-docs';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
