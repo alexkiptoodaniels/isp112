@@ -31,7 +31,7 @@
 })();
 
 import('./auth.js').then((Auth) => {
-  const { supabase, requireRole, friendlyError, getTrainerDocumentUrl, sendPasswordReset, getCurrentUser, homeFor, signIn, signOut, redirectIfSignedIn, updatePassword, validatePassword, PASSWORD_RULES, onAuthChange, signUp, validateTrainerDocument, uploadTrainerDocument, isUsernameAvailable, validateUsername, getProfile } = Auth;
+  const { supabase, requireRole, friendlyError, getTrainerDocumentUrl, sendPasswordReset, getCurrentUser, homeFor, signIn, signOut, redirectIfSignedIn, updatePassword, validatePassword, PASSWORD_RULES, onAuthChange, createAccountByAdmin, completeFirstLoginReset, uploadTrainerDocument, isUsernameAvailable, validateUsername } = Auth;
 // Shared DOM helpers used by every page.
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -92,6 +92,10 @@ function formatDate(value, withTime = true) {
   return date.toLocaleString(undefined, withTime
     ? { dateStyle: 'medium', timeStyle: 'short' }
     : { dateStyle: 'medium' });
+}
+
+function displayEmail(email, fallback = '—') {
+  return !email || email.endsWith('@noemail.fithaven.invalid') ? fallback : email;
 }
 
 function emptyState(text) {
@@ -274,6 +278,10 @@ function ready() {
     
     (async function start() {
       currentUser = await getCurrentUser().catch(() => null);
+      if (currentUser && currentUser.profile && currentUser.profile.must_change_password) {
+        window.location.replace('/first-login-reset');
+        return;
+      }
       applyAuthState();
       await loadTestimonials();
     })();
@@ -313,7 +321,9 @@ function ready() {
         try {
           const profile = await signIn(identifier, password);
           // Protected pages send people to their own dashboard if the role doesn't match.
-          window.location.replace(safeNext() || homeFor(profile));
+          window.location.replace(profile.must_change_password
+            ? '/first-login-reset'
+            : safeNext() || homeFor(profile));
         } catch (err) {
           showMessage(box, err.message);
         }
@@ -322,127 +332,62 @@ function ready() {
     
   }
   if (route === '/signup-user') {
-    
-    redirectIfSignedIn();
-    
-    const form = $('#signupForm');
-    const box = $('#signupMsg');
-    
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      clearMessage(box);
-    
-      const values = {
-        firstName: $('#firstName').value.trim(),
-        lastName: $('#lastName').value.trim(),
-        username: $('#username').value.trim(),
-        email: $('#email').value.trim(),
-        password: $('#password').value,
-      };
-      const confirm = $('#confirmPassword').value;
-    
-      if (Object.values(values).some((v) => !v) || !confirm) {
-        showMessage(box, 'All fields are required.');
-        return;
-      }
-      if (!validatePassword(values.password)) {
-        showMessage(box, PASSWORD_RULES);
-        return;
-      }
-      if (values.password !== confirm) {
-        showMessage(box, 'Passwords do not match.');
-        return;
-      }
-    
-      await withBusy(event.submitter, async () => {
-        try {
-          const { session, user } = await signUp({ ...values, role: 'user' });
-    
-          if (session) {
-            // Email confirmation is off — go straight in.
-            const profile = await getProfile(user.id);
-            window.location.replace(homeFor(profile));
-            return;
-          }
-          form.reset();
-          showMessage(box, 'Account created! Check your email to confirm your address, then log in.', 'success');
-        } catch (err) {
-          showMessage(box, err.message);
-        }
-      }, 'Creating account…');
-    });
-    
+    window.location.replace('/login');
   }
   if (route === '/signup-trainer') {
-    
-    redirectIfSignedIn();
-    
-    const form = $('#trainerForm');
-    const box = $('#trainerMsg');
-    
+    window.location.replace('/login');
+  }
+  if (route === '/first-login-reset') {
+    const form = $('#firstLoginResetForm');
+    const box = $('#firstLoginResetMsg');
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       clearMessage(box);
-    
-      const values = {
-        firstName: $('#firstName').value.trim(),
-        lastName: $('#lastName').value.trim(),
-        username: $('#username').value.trim(),
-        email: $('#email').value.trim(),
-        password: $('#password').value,
-        specialty: $('#specialty').value.trim(),
-      };
-      const confirm = $('#confirmPassword').value;
-      const file = $('#document').files[0] || null;
-    
-      if (Object.values(values).some((v) => !v) || !confirm) {
-        showMessage(box, 'All fields are required.');
+
+      const currentPassword = $('#currentPassword').value;
+      const password = $('#newPassword').value;
+      const confirmation = $('#confirmNewPassword').value;
+      if (!currentPassword) {
+        showMessage(box, 'Enter your initial password.');
         return;
       }
-      if (!validatePassword(values.password)) {
+      if (!validatePassword(password)) {
         showMessage(box, PASSWORD_RULES);
         return;
       }
-      if (values.password !== confirm) {
+      if (password !== confirmation) {
         showMessage(box, 'Passwords do not match.');
         return;
       }
-      const fileProblem = validateTrainerDocument(file);
-      if (fileProblem) {
-        showMessage(box, fileProblem);
-        return;
-      }
-    
+
       await withBusy(event.submitter, async () => {
         try {
-          const { session, user } = await signUp({ ...values, role: 'trainer' });
-    
-          if (session) {
-            // Signed in immediately (email confirmation off) → upload now.
-            if (file) {
-              try {
-                await uploadTrainerDocument(user.id, file);
-              } catch (uploadErr) {
-                showMessage(box, `Account created, but the document upload failed: ${uploadErr.message} You can upload it from your dashboard.`, 'warn');
-                return;
-              }
-            }
-            window.location.replace('/trainer-dashboard');
-            return;
-          }
-    
-          form.reset();
-          showMessage(
-            box,
-            'Trainer account created and pending admin approval. Confirm your email, then log in to upload your document and check your status.',
-            'success',
-          );
+          const result = await completeFirstLoginReset(currentPassword, password);
+          window.location.replace(homeFor({ role: result.role }));
         } catch (err) {
           showMessage(box, err.message);
         }
-      }, 'Creating account…');
+      }, 'Updating password…');
     });
-    
+
+    (async function startFirstLoginReset() {
+      try {
+        const current = await getCurrentUser();
+        if (!current || !current.profile) {
+          window.location.replace('/login');
+          return;
+        }
+        if (!current.profile.must_change_password) {
+          window.location.replace(homeFor(current.profile));
+          return;
+        }
+        ready();
+      } catch (err) {
+        showMessage(box, friendlyError(err));
+        ready();
+      }
+    })();
   }
   if (route === '/forgot-password') {
     
@@ -1169,7 +1114,7 @@ function ready() {
     (async function start() {
       const { profile } = await requireRole('user');
       userId = profile.id;
-      $('#profileEmail').textContent = `${profile.username} · ${profile.email}`;
+      $('#profileEmail').textContent = `${profile.username} · ${displayEmail(profile.email, 'No email provided')}`;
       fill(profile);
       ready();
       loadStats();
@@ -1569,7 +1514,7 @@ function ready() {
       me = profile;
       $('#infoUsername').textContent = profile.username;
       $('#infoFullName').textContent = profile.full_name || 'Not provided';
-      $('#infoEmail').textContent = profile.email;
+      $('#infoEmail').textContent = displayEmail(profile.email, 'Not provided');
       $('#infoRate').textContent = profile.rate || 'Not provided';
       $('#infoSpecialty').textContent = profile.specialty || 'Not provided';
       const status = $('#infoStatus');
@@ -1649,7 +1594,7 @@ function ready() {
     function emptyRow(cols, text) {
       return el('tr', {}, el('td', { colspan: String(cols), class: 'empty' }, text));
     }
-    
+
     async function loadProfiles() {
       const { data, error } = await supabase
         .from('profiles')
@@ -1677,7 +1622,7 @@ function ready() {
         usersBody.append(el('tr', {},
           el('td', {}, u.username),
           el('td', {}, u.full_name || '—'),
-          el('td', {}, u.email),
+          el('td', {}, displayEmail(u.email)),
           el('td', {}, formatDate(u.created_at, false)),
           el('td', {}, el('div', { class: 'actions' },
             el('button', { type: 'button', class: 'btn btn-danger btn-sm', onclick: () => deleteAccount(u) }, 'Delete'),
@@ -1702,7 +1647,7 @@ function ready() {
         actions.append(el('button', { type: 'button', class: 'btn btn-danger btn-sm', onclick: () => deleteAccount(t) }, 'Delete'));
     
         trainersBody.append(el('tr', {},
-          el('td', {}, t.username, el('div', { class: 'hint' }, t.email)),
+          el('td', {}, t.username, el('div', { class: 'hint' }, displayEmail(t.email))),
           el('td', {}, t.specialty || '—'),
           el('td', {}, el('span', { class: `badge badge-${t.status}` }, t.status)),
           el('td', {}, t.document_path
@@ -1758,6 +1703,65 @@ function ready() {
       }
     }
     
+    const createForm = $('#adminCreateForm');
+    const createMessage = $('#adminCreateMsg');
+    const accountRole = $('#accountRole');
+    const specialtyField = $('#accountSpecialtyField');
+    const accountSpecialty = $('#accountSpecialty');
+
+    function updateSpecialtyField() {
+      const isTrainer = accountRole.value === 'trainer';
+      specialtyField.hidden = !isTrainer;
+      accountSpecialty.required = isTrainer;
+    }
+
+    accountRole.addEventListener('change', updateSpecialtyField);
+    updateSpecialtyField();
+
+    createForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearMessage(createMessage);
+
+      const account = {
+        firstName: $('#accountFirstName').value.trim(),
+        lastName: $('#accountLastName').value.trim(),
+        username: $('#accountUsername').value.trim(),
+        email: $('#accountEmail').value.trim(),
+        password: $('#accountPassword').value,
+        role: accountRole.value,
+        specialty: accountSpecialty.value.trim(),
+      };
+
+      if (!account.firstName || !account.lastName || !account.username || !account.password) {
+        showMessage(createMessage, 'Complete all required fields.');
+        return;
+      }
+      if (!validateUsername(account.username)) {
+        showMessage(createMessage, 'Username must be 3–30 characters: letters, numbers, dots or underscores.');
+        return;
+      }
+      if (!validatePassword(account.password)) {
+        showMessage(createMessage, PASSWORD_RULES);
+        return;
+      }
+      if (account.role === 'trainer' && !account.specialty) {
+        showMessage(createMessage, 'Enter the trainer specialty.');
+        return;
+      }
+
+      await withBusy(event.submitter, async () => {
+        try {
+          await createAccountByAdmin(account);
+          createForm.reset();
+          updateSpecialtyField();
+          showMessage(createMessage, 'Account created. Give the user their initial password securely. They must change it when they first log in.', 'success');
+          await loadProfiles();
+        } catch (err) {
+          showMessage(createMessage, err.message);
+        }
+      }, 'Creating account…');
+    });
+
     $('#trainerFilter').addEventListener('change', render);
     
     (async function start() {

@@ -4,8 +4,8 @@
 // =====================================================================
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 
-const SUPABASE_URL = 'https://oovlbtdhuhvsrafzuzuc.supabase.co/rest/v1/';
-const SUPABASE_ANON_KEY = sb_publishable_XVoEZjP2Mx3vdW6p-pb8vQ_olu9x5SE;
+const SUPABASE_URL = 'https://xmkdjiprjyaospqvldby.supabase.co/rest/v1/';
+const SUPABASE_ANON_KEY = 'sb_publishable_h3ylAIYSHxtjaI2MRUWW9Q_R5EtQZmF';
 const TRAINER_DOCS_BUCKET = 'trainer-docs';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -31,7 +31,7 @@ export function homeFor(profile) {
 // Validation
 // ---------------------------------------------------------------------
 
-// At least 8 chars with upper, lower, number and special character.
+// At least 8 chars with upper, lower, number and special character.  
 const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
 const USERNAME_RE = /^[A-Za-z0-9_.]{3,30}$/;
 
@@ -139,6 +139,32 @@ export async function signUp({ email, password, username, firstName, lastName, r
   return { session: data.session, user: data.user };
 }
 
+export async function createAccountByAdmin(account) {
+  const { data, error } = await supabase.functions.invoke('admin-create-user', { body: account });
+  if (error) {
+    if (error.context instanceof Response) {
+      const result = await error.context.json().catch(() => null);
+      if (result && typeof result.error === 'string') throw new Error(result.error);
+    }
+    throw new Error(friendlyError(error));
+  }
+  return data;
+}
+
+export async function completeFirstLoginReset(password) {
+  const { data, error } = await supabase.functions.invoke('complete-first-login-reset', {
+    body: { password },
+  });
+  if (error) {
+    if (error.context instanceof Response) {
+      const result = await error.context.json().catch(() => null);
+      if (result && typeof result.error === 'string') throw new Error(result.error);
+    }
+    throw new Error(friendlyError(error));
+  }
+  return data;
+}
+
 /**
  * Sign in with a username OR email.
  * Declined trainers are signed straight back out.
@@ -210,6 +236,10 @@ export async function requireRole(allowedRoles) {
     window.location.replace(`/login?next=${next}`);
     return new Promise(() => {}); // stop page code while redirecting
   }
+  if (current.profile.must_change_password) {
+    window.location.replace('/first-login-reset');
+    return new Promise(() => {});
+  }
   if (!roles.includes(current.profile.role)) {
     window.location.replace(homeFor(current.profile));
     return new Promise(() => {});
@@ -225,7 +255,9 @@ export async function requireRole(allowedRoles) {
 export async function redirectIfSignedIn() {
   const current = await getCurrentUser().catch(() => null);
   if (current && current.profile) {
-    window.location.replace(homeFor(current.profile));
+    window.location.replace(current.profile.must_change_password
+      ? '/first-login-reset'
+      : homeFor(current.profile));
     return true;
   }
   return false;

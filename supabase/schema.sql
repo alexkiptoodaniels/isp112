@@ -19,6 +19,7 @@ create table if not exists public.profiles (
   full_name     text,
   role          text not null default 'user'     check (role in ('user', 'trainer', 'admin')),
   status        text not null default 'approved' check (status in ('pending', 'approved', 'declined')),
+  must_change_password boolean not null default false,
   specialty     text,
   document_path text,
   rate          text,
@@ -29,6 +30,8 @@ create table if not exists public.profiles (
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
+alter table public.profiles
+  add column if not exists must_change_password boolean not null default false;
 create unique index if not exists profiles_username_lower_idx on public.profiles (lower(username));
 
 create table if not exists public.workouts (
@@ -104,6 +107,14 @@ returns boolean language sql stable security definer set search_path = public as
   select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
 $$;
 
+create or replace function public.password_change_complete()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and must_change_password = false
+  );
+$$;
+
 create or replace function public.is_linked(p_user uuid, p_trainer uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (
@@ -130,7 +141,7 @@ begin
     v_role := 'user';
   end if;
 
-  insert into public.profiles (id, username, email, first_name, last_name, full_name, role, status, specialty)
+  insert into public.profiles (id, username, email, first_name, last_name, full_name, role, status, must_change_password, specialty)
   values (
     new.id,
     coalesce(nullif(trim(meta ->> 'username'), ''), split_part(new.email, '@', 1) || '_' || substr(new.id::text, 1, 6)),
@@ -140,6 +151,7 @@ begin
     nullif(trim(concat_ws(' ', v_first, v_last)), ''),
     v_role,
     case when v_role = 'trainer' then 'pending' else 'approved' end,
+    coalesce(meta ->> 'must_change_password' = 'true', false),
     nullif(trim(meta ->> 'specialty'), '')
   );
   return new;
@@ -160,6 +172,7 @@ begin
     new.role   := old.role;
     new.status := old.status;
     new.email  := old.email;
+    new.must_change_password := old.must_change_password;
   end if;
   new.updated_at := now();
   return new;
@@ -230,7 +243,7 @@ returns json language plpgsql stable security definer set search_path = public a
 declare
   result json;
 begin
-  if not public.is_admin() then
+  if not public.is_admin() or not public.password_change_complete() then
     raise exception 'Admins only.';
   end if;
 
@@ -257,7 +270,7 @@ $$;
 create or replace function public.admin_delete_user(p_id uuid)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  if not public.is_admin() then
+  if not public.is_admin() or not public.password_change_complete() then
     raise exception 'Admins only.';
   end if;
   if exists (select 1 from public.profiles where id = p_id and role = 'admin') then
@@ -284,79 +297,99 @@ alter table public.messages             enable row level security;
 drop policy if exists profiles_select on public.profiles;
 create policy profiles_select on public.profiles for select to authenticated using (
   id = auth.uid()
-  or public.is_admin()
-  or (role = 'trainer' and status = 'approved')
-  or public.is_linked(id, auth.uid())
-  or public.is_linked(auth.uid(), id)
+  or (
+    public.password_change_complete()
+    and (
+      public.is_admin()
+      or (role = 'trainer' and status = 'approved')
+      or public.is_linked(id, auth.uid())
+      or public.is_linked(auth.uid(), id)
+    )
+  )
 );
 drop policy if exists profiles_update on public.profiles;
 create policy profiles_update on public.profiles for update to authenticated
-  using (id = auth.uid() or public.is_admin())
-  with check (id = auth.uid() or public.is_admin());
+  using (public.password_change_complete() and (id = auth.uid() or public.is_admin()))
+  with check (public.password_change_complete() and (id = auth.uid() or public.is_admin()));
 
 -- workouts
 drop policy if exists workouts_owner on public.workouts;
 create policy workouts_owner on public.workouts for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+  using (public.password_change_complete() and user_id = auth.uid())
+  with check (public.password_change_complete() and user_id = auth.uid());
 drop policy if exists workouts_trainer_read on public.workouts;
 create policy workouts_trainer_read on public.workouts for select to authenticated
-  using (public.is_linked(user_id, auth.uid()));
+  using (public.password_change_complete() and public.is_linked(user_id, auth.uid()));
 
 -- goals
 drop policy if exists goals_owner on public.goals;
 create policy goals_owner on public.goals for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+  using (public.password_change_complete() and user_id = auth.uid())
+  with check (public.password_change_complete() and user_id = auth.uid());
 drop policy if exists goals_trainer_read on public.goals;
 create policy goals_trainer_read on public.goals for select to authenticated
-  using (public.is_linked(user_id, auth.uid()));
+  using (public.password_change_complete() and public.is_linked(user_id, auth.uid()));
 drop policy if exists goals_trainer_suggest on public.goals;
 create policy goals_trainer_suggest on public.goals for insert to authenticated
-  with check (suggested_by = auth.uid() and public.is_linked(user_id, auth.uid()));
+  with check (
+    public.password_change_complete()
+    and suggested_by = auth.uid()
+    and public.is_linked(user_id, auth.uid())
+  );
 
 -- requests (user ↔ trainer links)
 drop policy if exists requests_select on public.requests;
 create policy requests_select on public.requests for select to authenticated
-  using (user_id = auth.uid() or trainer_id = auth.uid() or public.is_admin());
+  using (
+    public.password_change_complete()
+    and (user_id = auth.uid() or trainer_id = auth.uid() or public.is_admin())
+  );
 drop policy if exists requests_insert on public.requests;
 create policy requests_insert on public.requests for insert to authenticated
-  with check (user_id = auth.uid() and status = 'accepted');
+  with check (public.password_change_complete() and user_id = auth.uid() and status = 'accepted');
 drop policy if exists requests_delete on public.requests;
 create policy requests_delete on public.requests for delete to authenticated
-  using (user_id = auth.uid() or trainer_id = auth.uid());
+  using (public.password_change_complete() and (user_id = auth.uid() or trainer_id = auth.uid()));
 
 -- suggested_workouts
 drop policy if exists sw_trainer on public.suggested_workouts;
 create policy sw_trainer on public.suggested_workouts for all to authenticated
-  using (trainer_id = auth.uid())
-  with check (trainer_id = auth.uid() and public.is_linked(user_id, auth.uid()));
+  using (public.password_change_complete() and trainer_id = auth.uid())
+  with check (
+    public.password_change_complete()
+    and trainer_id = auth.uid()
+    and public.is_linked(user_id, auth.uid())
+  );
 drop policy if exists sw_user_select on public.suggested_workouts;
 create policy sw_user_select on public.suggested_workouts for select to authenticated
-  using (user_id = auth.uid());
+  using (public.password_change_complete() and user_id = auth.uid());
 drop policy if exists sw_user_delete on public.suggested_workouts;
 create policy sw_user_delete on public.suggested_workouts for delete to authenticated
-  using (user_id = auth.uid());
+  using (public.password_change_complete() and user_id = auth.uid());
 
 -- accepted_suggestions
 drop policy if exists accepted_owner on public.accepted_suggestions;
 create policy accepted_owner on public.accepted_suggestions for all to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+  using (public.password_change_complete() and user_id = auth.uid())
+  with check (public.password_change_complete() and user_id = auth.uid());
 
 -- testimonials (read publicly through public_testimonials())
 drop policy if exists testimonials_insert on public.testimonials;
 create policy testimonials_insert on public.testimonials for insert to authenticated
-  with check (user_id = auth.uid());
+  with check (public.password_change_complete() and user_id = auth.uid());
 drop policy if exists testimonials_delete on public.testimonials;
 create policy testimonials_delete on public.testimonials for delete to authenticated
-  using (user_id = auth.uid() or public.is_admin());
+  using (public.password_change_complete() and (user_id = auth.uid() or public.is_admin()));
 
 -- messages
 drop policy if exists messages_select on public.messages;
 create policy messages_select on public.messages for select to authenticated
-  using (user_id = auth.uid() or trainer_id = auth.uid());
+  using (public.password_change_complete() and (user_id = auth.uid() or trainer_id = auth.uid()));
 drop policy if exists messages_insert on public.messages;
 create policy messages_insert on public.messages for insert to authenticated
   with check (
-    public.is_linked(user_id, trainer_id)
+    public.password_change_complete()
+    and public.is_linked(user_id, trainer_id)
     and (
       (sender = 'user' and user_id = auth.uid())
       or (sender = 'trainer' and trainer_id = auth.uid())
@@ -375,12 +408,19 @@ on conflict (id) do nothing;
 
 drop policy if exists "trainer docs insert own" on storage.objects;
 create policy "trainer docs insert own" on storage.objects for insert to authenticated
-  with check (bucket_id = 'trainer-docs' and (storage.foldername(name))[1] = auth.uid()::text);
+  with check (
+    public.password_change_complete()
+    and bucket_id = 'trainer-docs'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
 
 drop policy if exists "trainer docs read own or admin" on storage.objects;
 create policy "trainer docs read own or admin" on storage.objects for select to authenticated
-  using (bucket_id = 'trainer-docs'
-         and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+  using (
+    public.password_change_complete()
+    and bucket_id = 'trainer-docs'
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin())
+  );
 
 -- ---------------------------------------------------------------------
 -- 7. REALTIME — live chat + new suggestion alerts
