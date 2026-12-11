@@ -22,15 +22,21 @@
             <input type="text" id="identifier" name="identifier" autocomplete="username" required>
           </div>
 
-          <div class="field">
-            <label for="password">Password</label>
-            <div class="password-wrap">
-              <input type="password" id="password" name="password" autocomplete="current-password" required>
-              <button type="button" class="password-toggle" data-toggle-password="password" aria-pressed="false">Show</button>
+          <button type="button" class="btn btn-primary btn-block" id="continueLogin">Continue</button>
+
+          <div id="passwordStep" hidden>
+            <div class="field">
+              <label for="password">Password</label>
+              <div class="password-wrap">
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
+                <button type="button" class="password-toggle" data-toggle-password="password" aria-pressed="false">Show</button>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn btn-secondary" id="changeIdentifier">Change username/email</button>
+              <button type="submit" class="btn btn-primary">Login</button>
             </div>
           </div>
-
-          <button type="submit" class="btn btn-primary btn-block">Login</button>
         </form>
 
         <div class="auth-links">

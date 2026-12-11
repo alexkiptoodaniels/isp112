@@ -304,6 +304,47 @@ function ready() {
       const next = params.get('next');
       return next && next.startsWith('/') && !next.startsWith('//') ? next : null;
     }
+
+    const identifierInput = $('#identifier');
+    const passwordStep = $('#passwordStep');
+    const continueButton = $('#continueLogin');
+    const changeIdentifierButton = $('#changeIdentifier');
+
+    identifierInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        continueButton.click();
+      }
+    });
+
+    continueButton.addEventListener('click', () => {
+      clearMessage(box);
+      const identifier = identifierInput.value.trim();
+      const validIdentifier = identifier.includes('@')
+        ? /^\S+@\S+\.\S+$/.test(identifier)
+        : validateUsername(identifier);
+
+      if (!validIdentifier) {
+        showMessage(box, 'Enter a valid email address or username.');
+        identifierInput.focus();
+        return;
+      }
+
+      identifierInput.value = identifier;
+      identifierInput.readOnly = true;
+      continueButton.hidden = true;
+      passwordStep.hidden = false;
+      $('#password').focus();
+    });
+
+    changeIdentifierButton.addEventListener('click', () => {
+      clearMessage(box);
+      $('#password').value = '';
+      passwordStep.hidden = true;
+      continueButton.hidden = false;
+      identifierInput.readOnly = false;
+      identifierInput.focus();
+    });
     
     $('#loginForm').addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -312,8 +353,14 @@ function ready() {
       const identifier = $('#identifier').value.trim();
       const password = $('#password').value;
     
-      if (!identifier || !password) {
-        showMessage(box, 'Please enter both username/email and password.');
+      if (passwordStep.hidden) {
+        showMessage(box, 'Enter your username or email and select Continue.');
+        identifierInput.focus();
+        return;
+      }
+      if (!password) {
+        showMessage(box, 'Enter your password.');
+        $('#password').focus();
         return;
       }
     

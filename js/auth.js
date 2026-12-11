@@ -50,8 +50,7 @@ export const PASSWORD_RULES =
 export function friendlyError(error) {
   if (!error) return '';
   const msg = error.message || String(error);
-  if (/Invalid login credentials/i.test(msg)) return 'Invalid username/email or password.';
-  if (/Email not confirmed/i.test(msg)) return 'Please confirm your email address first — check your inbox.';
+  if (/Invalid login credentials|Email not confirmed/i.test(msg)) return 'Unable to log in with those details. Check your username/email and password, then try again.';
   if (/User already registered/i.test(msg)) return 'An account with this email already exists.';
   if (/duplicate key|profiles_username_lower_idx/i.test(msg)) return 'That username is already taken.';
   if (/Database error saving new user/i.test(msg)) return 'Could not create the account. The username may already be taken.';
