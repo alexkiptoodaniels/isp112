@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin dashboard — Fithaven</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body class="is-loading">
+
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="/" class="brand">Fithaven</a>
+      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">☰</button>
+      <nav class="nav-links" id="navLinks" aria-label="Main">
+        <a href="/admin-dashboard" class="active">Dashboard</a>
+        <a href="/report">Reports</a>
+        <span class="nav-user">Hi, <span data-username></span></span>
+        <a href="#" data-logout>Logout</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>Light mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-head">
+      <h1>Admin dashboard</h1>
+      <p>Approve trainers and manage accounts.</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Account types">
+      <button class="tab" type="button" role="tab" data-tab="users">Users <span id="countUsers"></span></button>
+      <button class="tab" type="button" role="tab" data-tab="trainers">Trainers <span id="countTrainers"></span></button>
+      <button class="tab" type="button" role="tab" data-tab="admins">Admins</button>
+    </div>
+
+    <section data-panel="users" role="tabpanel">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Username</th>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Joined</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section data-panel="trainers" role="tabpanel" hidden>
+      <div class="row-between mb-0">
+        <label class="sr-only" for="trainerFilter">Filter trainers</label>
+        <select id="trainerFilter" class="select-inline">
+          <option value="all">All trainers</option>
+          <option value="pending">Pending approval</option>
+          <option value="approved">Approved</option>
+          <option value="declined">Declined</option>
+        </select>
+      </div>
+      <div class="table-wrap mt-2">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Username</th>
+              <th scope="col">Specialty</th>
+              <th scope="col">Status</th>
+              <th scope="col">Document</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="trainersBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section data-panel="admins" role="tabpanel" hidden>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Username</th>
+              <th scope="col">Email</th>
+              <th scope="col">Protection</th>
+            </tr>
+          </thead>
+          <tbody id="adminsBody"></tbody>
+        </table>
+      </div>
+      <p class="hint mt-2">Admins are created from the Supabase SQL editor — see the README.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="copy">&copy; <span data-year></span> Fithaven. All rights reserved.</div>
+    </div>
+  </footer>
+
+</body>
+</html>

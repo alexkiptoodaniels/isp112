@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fithaven — Home</title>
+  <meta name="description" content="Track workouts, set goals and train with real trainers on Fithaven.">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="/" class="brand">Fithaven</a>
+      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">☰</button>
+      <nav class="nav-links" id="navLinks" aria-label="Main">
+        <a href="/" class="active">Home</a>
+        <a href="#features">Features</a>
+        <a href="#testimonials">Testimonials</a>
+        <a href="/login" data-guest>Login</a>
+        <a href="/signup-user" data-guest>Sign up</a>
+        <a href="/" id="dashboardLink" data-member hidden>Dashboard</a>
+        <a href="#" data-logout data-member hidden>Logout</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>Light mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <h1>Welcome to Fithaven</h1>
+        <p>Track workouts, set goals, and stay motivated with your trainer.</p>
+        <div class="hero-actions" data-guest>
+          <a href="/signup-user" class="btn btn-primary btn-lg">Get started as a user</a>
+          <a href="/signup-trainer" class="btn btn-ghost btn-lg">Join as a trainer</a>
+        </div>
+        <div class="hero-actions" data-member hidden>
+          <a href="/" id="heroDashboardLink" class="btn btn-primary btn-lg">Go to your dashboard</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="about">
+      <div class="container section-head">
+        <h2>About Fithaven</h2>
+        <p>Fithaven is your all-in-one fitness companion. Whether you're a beginner or an experienced athlete, it gives you the tools to stay on track, connect with trainers, and push your limits.</p>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2>Features</h2>
+          <p>Everything you need to train with purpose.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature">
+            <h3>Log workouts</h3>
+            <p>Record every session with type, duration and notes.</p>
+          </article>
+          <article class="feature">
+            <h3>Set goals</h3>
+            <p>Track weight loss, muscle gain, endurance or your own targets.</p>
+          </article>
+          <article class="feature">
+            <h3>Train with pros</h3>
+            <p>Pick up to three approved trainers and get workout suggestions.</p>
+          </article>
+          <article class="feature">
+            <h3>Chat live</h3>
+            <p>Message your trainers directly from your dashboard.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="testimonials">
+      <div class="container">
+        <div class="section-head">
+          <h2>What users are saying</h2>
+        </div>
+
+        <div class="testimonial-list" id="testimonialList" aria-live="polite">
+          <p class="empty text-center">Loading testimonials…</p>
+        </div>
+
+        <div class="testimonial-form card" id="testimonialFormWrap" hidden>
+          <h3>Leave your feedback</h3>
+          <form class="form" id="testimonialForm" novalidate>
+            <div class="field">
+              <label for="testimonialMessage" class="sr-only">Your experience</label>
+              <textarea id="testimonialMessage" name="message" rows="4" maxlength="1000" placeholder="Write about your experience…" required></textarea>
+            </div>
+            <div id="testimonialMsg" class="msg" hidden></div>
+            <div>
+              <button type="submit" class="btn btn-primary">Submit testimonial</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div><strong>Fithaven</strong> — Empowering your fitness journey.</div>
+      <nav aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/login">Login</a>
+        <a href="mailto:support@fithaven.com">support@fithaven.com</a>
+      </nav>
+      <div class="copy">&copy; <span data-year></span> Fithaven. All rights reserved.</div>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trainer dashboard — Fithaven</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body class="is-loading">
+
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="/" class="brand">Fithaven</a>
+      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">☰</button>
+      <nav class="nav-links" id="navLinks" aria-label="Main">
+        <a href="/trainer-dashboard" class="active">Dashboard</a>
+        <a href="/trainer-profile">Profile</a>
+        <span class="nav-user" data-username></span>
+        <a href="#" data-logout>Logout</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>Light mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-head">
+      <h1>Trainer dashboard</h1>
+      <p>Welcome back, <strong data-username></strong>.</p>
+    </div>
+
+    <!-- Shown while the account awaits admin approval -->
+    <section class="card mt-2" id="pendingPanel" hidden>
+      <div class="card-title">
+        <h2>Your account is awaiting approval</h2>
+        <span class="badge badge-pending">Pending</span>
+      </div>
+      <p class="muted">An admin will review your qualifications. You'll be able to take on clients once you're approved.</p>
+
+      <div id="docStatus" class="msg msg-info"></div>
+
+      <form class="form mt-2" id="docForm" novalidate>
+        <div class="field">
+          <label for="docFile">Upload qualification document (PDF, JPG or PNG, max 5 MB)</label>
+          <input type="file" id="docFile" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+        </div>
+        <div id="docMsg" class="msg" hidden></div>
+        <div><button type="submit" class="btn btn-primary">Upload document</button></div>
+      </form>
+    </section>
+
+    <!-- Main dashboard for approved trainers -->
+    <div class="trainer-layout" id="approvedPanel" hidden>
+      <aside class="card">
+        <h2>Your clients</h2>
+        <div id="clientList"></div>
+      </aside>
+
+      <section>
+        <div class="card" id="noClientSelected">
+          <p class="mb-0 muted">Select a client to open the chat, view their goals or suggest a workout.</p>
+        </div>
+
+        <div id="clientPanel" hidden>
+          <div class="row-between">
+            <h2 class="mb-0" id="clientName"></h2>
+            <div class="tabs" role="tablist" aria-label="Client sections">
+              <button class="tab" type="button" role="tab" data-tab="chat">Chat</button>
+              <button class="tab" type="button" role="tab" data-tab="goals">Goals</button>
+              <button class="tab" type="button" role="tab" data-tab="workouts">Workouts</button>
+            </div>
+          </div>
+
+          <!-- Chat -->
+          <div data-panel="chat" role="tabpanel">
+            <div class="chat chat-single">
+              <div class="chat-main">
+                <div class="chat-header" id="chatHeader">Chat</div>
+                <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+                <form class="chat-form" id="chatForm">
+                  <label for="chatInput" class="sr-only">Message</label>
+                  <input type="text" id="chatInput" placeholder="Type your message…" maxlength="2000" autocomplete="off">
+                  <button type="submit" class="btn btn-primary">Send</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Goals -->
+          <div data-panel="goals" role="tabpanel" hidden>
+            <div class="card">
+              <h3>Client goals</h3>
+              <div class="goal-cards" id="goalCards"></div>
+            </div>
+            <div class="card">
+              <h3>Suggest a goal</h3>
+              <form class="form" id="goalForm" novalidate>
+                <div class="field">
+                  <label for="goalTitle">Goal title</label>
+                  <input type="text" id="goalTitle" maxlength="100" required>
+                </div>
+                <div class="field">
+                  <label for="goalDesc">Goal description</label>
+                  <textarea id="goalDesc" rows="2" required></textarea>
+                </div>
+                <div class="field">
+                  <label for="goalDate">Target date (optional)</label>
+                  <input type="date" id="goalDate">
+                </div>
+                <div id="goalMsg" class="msg" hidden></div>
+                <div><button type="submit" class="btn btn-primary">Send goal suggestion</button></div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Workouts -->
+          <div data-panel="workouts" role="tabpanel" hidden>
+            <div class="card">
+              <h3>Recent workouts</h3>
+              <ul class="list" id="clientWorkouts"></ul>
+            </div>
+            <div class="card">
+              <h3>Suggest a workout</h3>
+              <form class="form" id="suggestForm" novalidate>
+                <div class="field">
+                  <label for="suggestText" class="sr-only">Workout suggestion</label>
+                  <textarea id="suggestText" rows="3" placeholder="Describe the workout suggestion…" required></textarea>
+                </div>
+                <div id="suggestMsg" class="msg" hidden></div>
+                <div><button type="submit" class="btn btn-primary">Send suggestion</button></div>
+              </form>
+            </div>
+            <div class="card">
+              <h3>Your open suggestions</h3>
+              <div id="suggestionList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div><strong>Fithaven</strong> — Empowering trainers and users to reach fitness goals together.</div>
+      <nav aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/trainer-profile">Profile</a>
+        <a href="mailto:support@fithaven.com">support@fithaven.com</a>
+      </nav>
+      <div class="copy">&copy; <span data-year></span> Fithaven. All rights reserved.</div>
+      <button type="button" class="btn btn-secondary btn-sm" data-back-to-top>↑ Back to top</button>
+    </div>
+  </footer>
+
+</body>
+</html>

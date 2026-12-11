@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trainer profile — Fithaven</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body class="is-loading">
+
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="/" class="brand">Fithaven</a>
+      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">☰</button>
+      <nav class="nav-links" id="navLinks" aria-label="Main">
+        <a href="/trainer-dashboard">Dashboard</a>
+        <a href="/trainer-profile" class="active">Profile</a>
+        <a href="#" data-logout>Logout</a>
+        <button class="theme-toggle" type="button" data-theme-toggle>Light mode</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container container-narrow">
+    <div class="page-head">
+      <h1>Trainer profile</h1>
+    </div>
+
+    <div class="card mt-2">
+      <dl class="detail-list">
+        <dt>Username</dt><dd id="infoUsername"></dd>
+        <dt>Full name</dt><dd id="infoFullName"></dd>
+        <dt>Email</dt><dd id="infoEmail"></dd>
+        <dt>Rates</dt><dd id="infoRate"></dd>
+        <dt>Specialty</dt><dd id="infoSpecialty"></dd>
+        <dt>Status</dt><dd><span class="badge" id="infoStatus"></span></dd>
+      </dl>
+    </div>
+
+    <div class="stats mt-2">
+      <div class="stat">
+        <div class="label">Assigned users</div>
+        <div class="value" id="statUsers">0</div>
+      </div>
+      <div class="stat">
+        <div class="label">Open suggestions</div>
+        <div class="value" id="statSuggestions">0</div>
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <h2>Edit profile</h2>
+      <form class="form" id="profileForm" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
+          <input type="text" id="username" minlength="3" maxlength="30" required>
+        </div>
+        <div class="field">
+          <label for="fullName">Full name</label>
+          <input type="text" id="fullName" maxlength="100" required>
+        </div>
+        <div class="field">
+          <label for="rate">Rates (e.g. 1000 Ksh/hr)</label>
+          <input type="text" id="rate" maxlength="50" required>
+        </div>
+        <div class="field">
+          <label for="specialty">Specialty / qualifications</label>
+          <input type="text" id="specialty" maxlength="150">
+        </div>
+        <div id="profileMsg" class="msg" hidden></div>
+        <div><button type="submit" class="btn btn-primary">Update profile</button></div>
+      </form>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="copy">&copy; <span data-year></span> Fithaven. All rights reserved.</div>
+    </div>
+  </footer>
+
+</body>
+</html>

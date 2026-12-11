@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trainer sign up — Fithaven</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <main class="auth-page">
+    <div class="auth-card">
+      <section class="auth-form">
+        <h1>Create trainer account</h1>
+        <p class="sub">An admin reviews every trainer before they go live.</p>
+
+        <form class="form" id="trainerForm" novalidate>
+          <div id="trainerMsg" class="msg" hidden></div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="firstName">First name</label>
+              <input type="text" id="firstName" name="first_name" autocomplete="given-name" required>
+            </div>
+            <div class="field">
+              <label for="lastName">Last name</label>
+              <input type="text" id="lastName" name="last_name" autocomplete="family-name" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" autocomplete="username" minlength="3" maxlength="30" required>
+          </div>
+
+          <div class="field">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" autocomplete="email" required>
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="password-wrap">
+              <input type="password" id="password" name="password" autocomplete="new-password" required>
+              <button type="button" class="password-toggle" data-toggle-password="password" aria-pressed="false">Show</button>
+            </div>
+            <p class="hint">At least 8 characters with an uppercase letter, a lowercase letter, a number and a special character.</p>
+          </div>
+
+          <div class="field">
+            <label for="confirmPassword">Confirm password</label>
+            <input type="password" id="confirmPassword" name="confirm_password" autocomplete="new-password" required>
+          </div>
+
+          <div class="field">
+            <label for="specialty">Specialty</label>
+            <input type="text" id="specialty" name="specialty" placeholder="e.g. Yoga, Bodybuilding, CrossFit" required>
+          </div>
+
+          <div class="field">
+            <label for="document">Qualification document (PDF, JPG or PNG, max 5 MB)</label>
+            <input type="file" id="document" name="document" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+            <p class="hint">If email confirmation is on, you'll upload this from your dashboard after your first login.</p>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Sign up as trainer</button>
+        </form>
+
+        <div class="auth-links">
+          <p>Already have an account? <a href="/login">Log in</a></p>
+        </div>
+      </section>
+
+      <aside class="auth-aside">
+        <a href="/" class="brand">Fithaven</a>
+        <h2>BECOME A TRAINER</h2>
+        <p>Share your expertise, upload your credentials and connect with clients. Your account needs admin approval before it goes live.</p>
+        <button class="theme-toggle mt-2" type="button" data-theme-toggle>Light mode</button>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
